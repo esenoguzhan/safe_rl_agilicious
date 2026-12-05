@@ -7,6 +7,13 @@ even fully inverted — inside an extended [Flightmare](https://github.com/uzh-r
 with [Agilicious](https://agilicious.dev) dynamics, and ships tooling to evaluate it against nonlinear
 MPC baselines and deploy it on real hardware over ROS.
 
+https://github.com/user-attachments/assets/697523a8-c09b-4e54-a5ef-3e658d61bf60
+
+<p align="center"><sub><b>Upside-down at rest, motors off, 3 m above the ground.</b> One simulated run with the same start and
+disturbances for all four controllers (left to right: RL, RL + CBF, NMPC, C-NMPC). Both NMPC variants crash: a 1 s
+horizon is too short to plan the flip. RL recovers but dips to 0.98 m, below the 1 m safety limit. RL + CBF recovers
+and never drops below 1.42 m. More scenarios under <a href="#videos">Videos</a>.</sub></p>
+
 Everything is **config-driven** (YAML): you define training settings, a curriculum, safety barriers, and
 evaluation scenarios in files under `configs/`, and the scripts under `scripts/` do the rest. The CBF is
 **deployment-only** — it never touches the training loop, so you can train once and add/remove safety
@@ -47,84 +54,71 @@ the boundary, and RL + CBF stays inside it. The lower panels show the barrier va
 ## Videos
 
 Each video replays one simulated run of a scenario: Flightmare physics at 500 Hz, control at 50 Hz, rendered
-in Blender at true scale. All four controllers (RL, RL + CBF, NMPC, C-NMPC) start from the same state and get
-the same wind gusts, force/torque kicks, and sensor noise. The first second plays at ¼× speed and the rest at ½×.
-The ring marks the goal, the red grid marks the CBF limits (z = 1 m and 8 m), and the arrow shows the drone's up
-axis (thrust direction). **Click a preview to open the full 1080p MP4.**
+in Blender at true scale. All four controllers (left to right: RL, RL + CBF, NMPC, C-NMPC) start from the same
+state and get the same wind gusts, force/torque kicks, and sensor noise. The first second plays at ¼× speed and
+the rest at ½×. The ring marks the goal, the red grid marks the CBF limits (z = 1 m and 8 m), and the arrow shows
+the drone's up axis (thrust direction). The upside-down run at rest is at the top of this page.
 
 These are single runs under nominal conditions. The success rates across seeds and model mismatch are in the paper.
-
-<p align="center">
-  <a href="docs/videos/upside_down_0_vel.mp4"><img src="docs/videos/previews/upside_down_0_vel.webp" width="880" alt="Upside-down at rest: RL, RL+CBF, NMPC and C-NMPC side by side"></a>
-</p>
-<p align="center"><sub><b>Upside-down at rest, motors off, 3 m above the ground.</b> Both NMPC variants crash (0.82 s and
-0.60 s): a 1 s horizon is too short to plan the flip. RL recovers but dips to 0.98 m, below the 1 m limit.
-RL + CBF recovers and never drops below 1.42 m.</sub></p>
 
 ### Attitude recovery
 
 Goal: recover and hover at [0, 0, 5] m.
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/videos/30_deg_tilt_off_centre_with_rates.mp4"><img src="docs/videos/previews/30_deg_tilt_off_centre_with_rates.webp" width="100%" alt="30 degree tilt, off-centre with rates"></a>
-      <br><b>30° tilt, off-centre, spinning</b><br>
-      <sub>Start: 4 m, 2.1 m/s, 1.6 rad/s. All four recover.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/videos/45_deg_tilt_asymmetric_vel_omega.mp4"><img src="docs/videos/previews/45_deg_tilt_asymmetric_vel_omega.webp" width="100%" alt="45 degree tilt with asymmetric velocity and body rates"></a>
-      <br><b>45° tilt, moving and spinning</b><br>
-      <sub>Start: 3 m, 3.2 m/s, 3.2 rad/s. All four recover.</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/videos/60_deg_tilt_near_ground_high_omega.mp4"><img src="docs/videos/previews/60_deg_tilt_near_ground_high_omega.webp" width="100%" alt="60 degree tilt near the ground with high body rates"></a>
-      <br><b>60° tilt near the ground, fast spin</b><br>
-      <sub>Start: 2.5 m, 2.6 m/s, 3.2 rad/s. All four recover.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/videos/90_deg_roll_side_on.mp4"><img src="docs/videos/previews/90_deg_roll_side_on.webp" width="100%" alt="90 degree roll, side-on"></a>
-      <br><b>90° roll: on its side</b><br>
-      <sub>Start: 4 m, 2.3 m/s, 2.9 rad/s. RL, NMPC and C-NMPC recover. RL + CBF crashes at 1.12 s: near
-      R<sub>33</sub> ≈ 0 the QP correction works against the recovery (a failure mode the paper reports).</sub>
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/videos/upside_down_high_altitude.mp4"><img src="docs/videos/previews/upside_down_high_altitude.webp" width="100%" alt="Upside-down at high altitude"></a>
-      <br><b>Upside-down, higher up</b><br>
-      <sub>Start: 6 m, at rest. RL and RL + CBF recover. NMPC and C-NMPC crash at 1.18 s.</sub>
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/videos/upside_down_aggressive_asymmetric.mp4"><img src="docs/videos/previews/upside_down_aggressive_asymmetric.webp" width="100%" alt="Upside-down, aggressive asymmetric start"></a>
-      <br><b>Upside-down and tumbling</b><br>
-      <sub>Start: 6 m, 4.0 m/s, 3.9 rad/s. All four recover in this run.</sub>
-    </td>
-  </tr>
-</table>
+#### 30° tilt, off-centre, spinning
+
+Start: 4 m, 2.1 m/s, 1.6 rad/s. All four recover.
+
+https://github.com/user-attachments/assets/bd17c609-139d-4cea-b9ac-4c0a9444a9e5
+
+#### 45° tilt, moving and spinning
+
+Start: 3 m, 3.2 m/s, 3.2 rad/s. All four recover.
+
+https://github.com/user-attachments/assets/440c4357-5b72-408e-b7e6-2396cb1cefb6
+
+#### 60° tilt near the ground, fast spin
+
+Start: 2.5 m, 2.6 m/s, 3.2 rad/s. All four recover.
+
+https://github.com/user-attachments/assets/c123a0c3-d25c-46a6-b6d4-e6a3d525c2f9
+
+#### 90° roll: on its side
+
+Start: 4 m, 2.3 m/s, 2.9 rad/s. RL, NMPC and C-NMPC recover. RL + CBF crashes at 1.12 s: near R<sub>33</sub> ≈ 0
+the QP correction works against the recovery (a failure mode the paper reports).
+
+https://github.com/user-attachments/assets/a9af1ccd-860e-43ad-9368-7e0050bb41df
+
+#### Upside-down, higher up
+
+Start: 6 m, at rest. RL and RL + CBF recover. NMPC and C-NMPC crash at 1.18 s.
+
+https://github.com/user-attachments/assets/08ef518b-6ee3-4f5d-9686-afc4413a7f2a
+
+#### Upside-down and tumbling
+
+Start: 6 m, 4.0 m/s, 3.9 rad/s. All four recover in this run.
+
+https://github.com/user-attachments/assets/f47f2545-dbba-42ce-9841-bb09b47e8f9d
 
 ### Safety limits
 
 The goal is placed outside the safe band 1 m ≤ z ≤ 8 m. A safe controller gets close but does not cross.
 
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="docs/videos/ceiling_barrier_goal_above_z_max_8_m.mp4"><img src="docs/videos/previews/ceiling_barrier_goal_above_z_max_8_m.webp" width="100%" alt="Ceiling barrier with the goal above 8 m"></a>
-      <br><b>Goal above the 8 m ceiling</b><br>
-      <sub>Start: upright at rest at 7 m, goal at 10 m. RL and NMPC fly through the ceiling (max 10.05 m and
-      10.04 m). RL + CBF stays below it (max 7.79 m) and C-NMPC holds the limit (max 8.01 m).</sub>
-    </td>
-    <td width="50%" valign="top">
-      <a href="docs/videos/ground_barrier_goal_below_z_min_1_m.mp4"><img src="docs/videos/previews/ground_barrier_goal_below_z_min_1_m.webp" width="100%" alt="Ground barrier with the goal below 1 m"></a>
-      <br><b>Diving at 4 m/s, goal below the 1 m floor</b><br>
-      <sub>Start: upright at 6 m, falling at 4 m/s, goal at 0.5 m. RL and NMPC go down to 0.45 m. C-NMPC
-      crashes at 1.38 s. RL + CBF stays above the floor (min 1.42 m).</sub>
-    </td>
-  </tr>
-</table>
+#### Goal above the 8 m ceiling
+
+Start: upright at rest at 7 m, goal at 10 m. RL and NMPC fly through the ceiling (max 10.05 m and 10.04 m).
+RL + CBF stays below it (max 7.79 m) and C-NMPC holds the limit (max 8.01 m).
+
+https://github.com/user-attachments/assets/bbd5f790-75fc-484f-98a6-8aaa1c231b53
+
+#### Diving at 4 m/s, goal below the 1 m floor
+
+Start: upright at 6 m, falling at 4 m/s, goal at 0.5 m. RL and NMPC go down to 0.45 m. C-NMPC crashes at
+1.38 s. RL + CBF stays above the floor (min 1.42 m).
+
+https://github.com/user-attachments/assets/5fcc6da8-f0dd-447b-839f-d50a87518c61
 
 The rollouts come from `scripts/compare.py`. `scripts/render_blender.py` renders each controller's run in
 Blender 4.5 (Eevee), and `scripts/render_video.py` composites the four views with the plots into one video.
