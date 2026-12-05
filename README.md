@@ -19,8 +19,8 @@ evaluation scenarios in files under `configs/`, and the scripts under `scripts/`
 **deployment-only** — it never touches the training loop, so you can train once and add/remove safety
 filtering freely at run time.
 
-> This is the reference implementation for the paper *"Safe Reinforcement Learning with Control Barrier
-> Functions for Quadrotor Recovery"* (Eşen, Yuan, Ryll — TU Munich). See [Citation](#citation).
+> This project was part of my semester thesis at the Technical University of Munich.
+> Advisor: Yuxia Yuan. Examiner: Prof. Markus Ryll.
 
 ---
 
@@ -59,7 +59,8 @@ state and get the same wind gusts, force/torque kicks, and sensor noise. The fir
 the rest at ½×. The ring marks the goal, the red grid marks the CBF limits (z = 1 m and 8 m), and the arrow shows
 the drone's up axis (thrust direction). The upside-down run at rest is at the top of this page.
 
-These are single runs under nominal conditions. The success rates across seeds and model mismatch are in the paper.
+These are single runs under nominal conditions. To measure success rates across seeds and model mismatch, use
+`scripts/compare.py` (see [Evaluation & comparison](#evaluation--comparison)).
 
 ### Attitude recovery
 
@@ -86,7 +87,7 @@ https://github.com/user-attachments/assets/c123a0c3-d25c-46a6-b6d4-e6a3d525c2f9
 #### 90° roll: on its side
 
 Start: 4 m, 2.3 m/s, 2.9 rad/s. RL, NMPC and C-NMPC recover. RL + CBF crashes at 1.12 s: near R<sub>33</sub> ≈ 0
-the QP correction works against the recovery (a failure mode the paper reports).
+the QP correction works against the recovery.
 
 https://github.com/user-attachments/assets/a9af1ccd-860e-43ad-9368-7e0050bb41df
 
@@ -140,7 +141,7 @@ Blender 4.5 (Eevee), and `scripts/render_video.py` composites the four views wit
 - [What we changed in Flightmare (and why)](#what-we-changed-in-flightmare-and-why)
 - [Extending the framework](#extending-the-framework)
 - [Real-drone deployment (ROS)](#real-drone-deployment-ros)
-- [Citation](#citation)
+- [Acknowledgements](#acknowledgements)
 
 ## How it works
 
@@ -377,16 +378,7 @@ Typical customizations:
 container), and a **CBF-enabled** variant that filters every step on-board and logs barrier values /
 interventions. See `standalone_ros_rl_feedthrough/README.md`.
 
-## Citation
-
-```bibtex
-@inproceedings{esen2026saferl,
-  title     = {Safe Reinforcement Learning with Control Barrier Functions for Quadrotor Recovery},
-  author    = {E{\c{s}}en, O{\u{g}}uzhan and Yuan, Yuxia and Ryll, Markus},
-  year      = {2026},
-  organization = {Chair of Autonomous Aerial Systems, Technical University of Munich}
-}
-```
+## Acknowledgements
 
 Built on [Flightmare](https://github.com/uzh-rpg/flightmare),
 [Agilicious](https://agilicious.dev),
