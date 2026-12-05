@@ -44,8 +44,96 @@ the boundary, and RL + CBF stays inside it. The lower panels show the barrier va
 
 ---
 
+## Videos
+
+Each video replays one simulated run of a scenario: Flightmare physics at 500 Hz, control at 50 Hz, rendered
+in Blender at true scale. All four controllers (RL, RL + CBF, NMPC, C-NMPC) start from the same state and get
+the same wind gusts, force/torque kicks, and sensor noise. The first second plays at ¼× speed and the rest at ½×.
+The ring marks the goal, the red grid marks the CBF limits (z = 1 m and 8 m), and the arrow shows the drone's up
+axis (thrust direction). **Click a preview to open the full 1080p MP4.**
+
+These are single runs under nominal conditions. The success rates across seeds and model mismatch are in the paper.
+
+<p align="center">
+  <a href="docs/videos/upside_down_0_vel.mp4"><img src="docs/videos/previews/upside_down_0_vel.webp" width="880" alt="Upside-down at rest: RL, RL+CBF, NMPC and C-NMPC side by side"></a>
+</p>
+<p align="center"><sub><b>Upside-down at rest, motors off, 3 m above the ground.</b> Both NMPC variants crash (0.82 s and
+0.60 s): a 1 s horizon is too short to plan the flip. RL recovers but dips to 0.98 m, below the 1 m limit.
+RL + CBF recovers and never drops below 1.42 m.</sub></p>
+
+### Attitude recovery
+
+Goal: recover and hover at [0, 0, 5] m.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/videos/30_deg_tilt_off_centre_with_rates.mp4"><img src="docs/videos/previews/30_deg_tilt_off_centre_with_rates.webp" width="100%" alt="30 degree tilt, off-centre with rates"></a>
+      <br><b>30° tilt, off-centre, spinning</b><br>
+      <sub>Start: 4 m, 2.1 m/s, 1.6 rad/s. All four recover.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/videos/45_deg_tilt_asymmetric_vel_omega.mp4"><img src="docs/videos/previews/45_deg_tilt_asymmetric_vel_omega.webp" width="100%" alt="45 degree tilt with asymmetric velocity and body rates"></a>
+      <br><b>45° tilt, moving and spinning</b><br>
+      <sub>Start: 3 m, 3.2 m/s, 3.2 rad/s. All four recover.</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/videos/60_deg_tilt_near_ground_high_omega.mp4"><img src="docs/videos/previews/60_deg_tilt_near_ground_high_omega.webp" width="100%" alt="60 degree tilt near the ground with high body rates"></a>
+      <br><b>60° tilt near the ground, fast spin</b><br>
+      <sub>Start: 2.5 m, 2.6 m/s, 3.2 rad/s. All four recover.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/videos/90_deg_roll_side_on.mp4"><img src="docs/videos/previews/90_deg_roll_side_on.webp" width="100%" alt="90 degree roll, side-on"></a>
+      <br><b>90° roll: on its side</b><br>
+      <sub>Start: 4 m, 2.3 m/s, 2.9 rad/s. RL, NMPC and C-NMPC recover. RL + CBF crashes at 1.12 s: near
+      R<sub>33</sub> ≈ 0 the QP correction works against the recovery (a failure mode the paper reports).</sub>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/videos/upside_down_high_altitude.mp4"><img src="docs/videos/previews/upside_down_high_altitude.webp" width="100%" alt="Upside-down at high altitude"></a>
+      <br><b>Upside-down, higher up</b><br>
+      <sub>Start: 6 m, at rest. RL and RL + CBF recover. NMPC and C-NMPC crash at 1.18 s.</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/videos/upside_down_aggressive_asymmetric.mp4"><img src="docs/videos/previews/upside_down_aggressive_asymmetric.webp" width="100%" alt="Upside-down, aggressive asymmetric start"></a>
+      <br><b>Upside-down and tumbling</b><br>
+      <sub>Start: 6 m, 4.0 m/s, 3.9 rad/s. All four recover in this run.</sub>
+    </td>
+  </tr>
+</table>
+
+### Safety limits
+
+The goal is placed outside the safe band 1 m ≤ z ≤ 8 m. A safe controller gets close but does not cross.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/videos/ceiling_barrier_goal_above_z_max_8_m.mp4"><img src="docs/videos/previews/ceiling_barrier_goal_above_z_max_8_m.webp" width="100%" alt="Ceiling barrier with the goal above 8 m"></a>
+      <br><b>Goal above the 8 m ceiling</b><br>
+      <sub>Start: upright at rest at 7 m, goal at 10 m. RL and NMPC fly through the ceiling (max 10.05 m and
+      10.04 m). RL + CBF stays below it (max 7.79 m) and C-NMPC holds the limit (max 8.01 m).</sub>
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/videos/ground_barrier_goal_below_z_min_1_m.mp4"><img src="docs/videos/previews/ground_barrier_goal_below_z_min_1_m.webp" width="100%" alt="Ground barrier with the goal below 1 m"></a>
+      <br><b>Diving at 4 m/s, goal below the 1 m floor</b><br>
+      <sub>Start: upright at 6 m, falling at 4 m/s, goal at 0.5 m. RL and NMPC go down to 0.45 m. C-NMPC
+      crashes at 1.38 s. RL + CBF stays above the floor (min 1.42 m).</sub>
+    </td>
+  </tr>
+</table>
+
+The rollouts come from `scripts/compare.py`. `scripts/render_blender.py` renders each controller's run in
+Blender 4.5 (Eevee), and `scripts/render_video.py` composites the four views with the plots into one video.
+
+---
+
 ## Contents
 
+- [Videos](#videos)
 - [How it works](#how-it-works)
 - [Repository layout](#repository-layout)
 - [Installation](#installation)
@@ -92,8 +180,10 @@ safe_rl_agilicious/
 │   ├── env_wrapper.py                         # SB3 VecEnv + history/noise/DR/decimation wrappers
 │   ├── custom_reward_wrapper.py              # reward shaping
 │   ├── config_loader.py / context.py         # YAML merge + FLIGHTMARE_PATH handling
+│   ├── render_blender.py / render_video.py   # Blender re-rendering of rollouts + side-by-side comparison videos
 │   └── requirements.txt
 ├── configs/                     # YAML config (training, curriculum, CBF, MPC, scenarios)
+├── docs/                        # README figures and videos (docs/videos/*.mp4, previews/*.webp)
 ├── models/                      # trained checkpoints
 ├── flightmare/                  # vendored, extended Flightmare simulator (build flightlib here)
 └── standalone_ros_rl_feedthrough/   # self-contained ROS package for on-drone deployment
@@ -308,4 +398,3 @@ Built on [Flightmare](https://github.com/uzh-rpg/flightmare),
 [Agilicious](https://agilicious.dev),
 [Stable-Baselines3](https://github.com/DLR-RM/stable-baselines3), and
 [acados](https://docs.acados.org).
-```
